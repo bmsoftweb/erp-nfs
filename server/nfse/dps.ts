@@ -272,7 +272,8 @@ export function montarDps(ctx: Contexto, serie: number, numero: number, d: Dados
   const cServ = grupo(
     'cServ',
     tag('cTribNac', so(d.codigoServico)),
-    tag('cTribMun', so(d.codigoServicoMunicipal)),
+    // 000 = sem código municipal (padrão do erp-estoque/erp-vendas); a Receita recusa o 000 (E0315): vai sem a tag
+    tag('cTribMun', so(d.codigoServicoMunicipal).replace(/^0+$/, '')),
     descricaoNoFim ? '' : descricao,
     tag('cNBS', so(d.codigoNBS)),
     descricaoNoFim ? descricao : '',
