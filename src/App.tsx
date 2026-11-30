@@ -21,7 +21,18 @@ const SUBTITULOS: Record<string, string> = {
   log: 'Histórico de comunicação com a Sefin Nacional',
 };
 
+/**
+ * Link vindo de outro app (erp-vendas: menu "NFS-e"): #sso=<token de 5 min>.
+ * O token vira uma sessão normal, a tela abre em Notas e o hash sai da barra de endereço na hora.
+ */
+function lerLink() {
+  const sso = new URLSearchParams(window.location.hash.slice(1)).get('sso');
+  if (sso) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  return sso;
+}
+
 export default function App() {
+  const [sso] = useState(lerLink);
   // ---------------------------------------------------------------
   // Tema
   // ---------------------------------------------------------------
@@ -42,11 +53,13 @@ export default function App() {
   const [prestador, setPrestador] = useState<Prestador | null>(sessaoSalva.empresa);
   /** Motivo mostrado na tela de login quando a sessão expira ou é revogada */
   const [avisoLogin, setAvisoLogin] = useState<string | null>(null);
+  const [entrandoPorLink, setEntrandoPorLink] = useState(!!sso);
 
   // ---------------------------------------------------------------
   // Estado geral
   // ---------------------------------------------------------------
-  const [abaAtiva, setAbaAtiva] = useState('painel');
+  // Aberto pelo erp-vendas: começa direto em Notas
+  const [abaAtiva, setAbaAtiva] = useState(sso ? 'notas' : 'painel');
   const [menuMobile, setMenuMobile] = useState(false);
   const [painel, setPainel] = useState<Painel | null>(null);
   const [statusBanco, setStatusBanco] = useState<StatusBanco | null>(null);
@@ -90,6 +103,31 @@ export default function App() {
       setAvisoLogin(mensagem);
     });
   }, [sair]);
+
+  // Entrada pelo link do erp-vendas: troca o token curto por uma sessão (fica só nesta aba)
+  useEffect(() => {
+    if (!sso) return;
+    api.definirToken(sso);
+    api.renovarSessao()
+      .then((r) => {
+        api.definirToken(r.token);
+        limparConfigListas();
+        salvarSessao(r.usuario, r.empresa, r.token, false);
+        setUsuario(r.usuario);
+        setPrestador(r.empresa);
+      })
+      .catch((e) => {
+        // Link vencido ou usuário sem acesso: segue a sessão salva, se houver
+        api.definirToken(sessaoSalva.token);
+        setAvisoLogin(e.message);
+      })
+      .finally(() => setEntrandoPorLink(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (entrandoPorLink) {
+    return <div className="h-screen flex items-center justify-center text-sm text-stone-500 bg-stone-100/70 dark:bg-stone-950">Entrando…</div>;
+  }
 
   if (!usuario || !prestador) {
     return (

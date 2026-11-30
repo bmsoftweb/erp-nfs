@@ -60,6 +60,10 @@ async function lerResposta<T>(resposta: Response): Promise<T> {
 const post = <T>(rota: string, corpo?: any) =>
   pedir<T>(rota, { method: 'POST', body: JSON.stringify(corpo ?? {}) });
 
+/** Troca o token atual (ex.: o de 5 min do link do erp-vendas) por uma sessão normal */
+export const renovarSessao = () =>
+  post<{ success: boolean; token: string; usuario: Usuario; empresa: Prestador }>('/sessao/renovar');
+
 /** Andamento de uma ação longa (rotaProgresso no servidor) */
 export interface Andamento {
   etapa: string;
