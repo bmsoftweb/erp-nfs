@@ -10,7 +10,7 @@
 import fs from 'fs';
 import type { Contexto } from './contexto.js';
 import { arquivoRecurso } from './recursos.js';
-import { dataHoraDFe, agora } from './datas.js';
+import { dataHoraDFe, agoraParaSefaz } from './datas.js';
 import { escapar, grupo, grupoObrigatorio, num, tag, NS_NFSE } from './xml.js';
 
 export const VERSAO_DPS = '1.01';
@@ -236,7 +236,7 @@ export function montarDps(ctx: Contexto, serie: number, numero: number, d: Dados
   const ambiente = ctx.config.webservice.ambiente;
   const p = ctx.prestador;
   const { finNFSe, descricaoNoFim } = layout(ambiente);
-  const dataEmissao = agora();
+  const dataEmissao = agoraParaSefaz();
   const id = idDps(p.codigo_municipio || '', p.cnpj, serie, numero);
   const op = Number(p.op_simples_nacional);
 
@@ -347,7 +347,7 @@ export function montarCancelamento(ctx: Contexto, chave: string, cMotivo: string
     `<infPedReg Id="${id}">` +
     tag('tpAmb', ctx.config.webservice.ambiente) +
     tag('verAplic', VER_APLIC) +
-    tag('dhEvento', dataHoraDFe()) +
+    tag('dhEvento', dataHoraDFe(agoraParaSefaz())) +
     tag('CNPJAutor', so(ctx.prestador.cnpj)) +
     tag('chNFSe', chave) +
     `<e101101><xDesc>Cancelamento de NFS-e</xDesc><cMotivo>${cMotivo}</cMotivo><xMotivo>${escapar(motivo)}</xMotivo></e101101>` +

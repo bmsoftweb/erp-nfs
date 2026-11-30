@@ -17,6 +17,14 @@ export function agora(): Date {
   return new Date(d.getTime() + d.getTimezoneOffset() * 60 * 1000 + MS_BRASILIA);
 }
 
+/**
+ * "Agora" para dhEmi / dhEvento: 1 minuto para trás. A Receita rejeita (E0008) data de emissão posterior ao
+ * processamento, e o relógio do servidor (Vercel) pode estar alguns segundos à frente do dela.
+ */
+export function agoraParaSefaz(): Date {
+  return new Date(agora().getTime() - 60_000);
+}
+
 function p2(n: number) {
   return String(n).padStart(2, '0');
 }
