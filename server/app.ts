@@ -8,6 +8,7 @@ import { criarRotasEmitir } from './rotas/emitir.js';
 import { carregarCertificado } from './nfse/contexto.js';
 import { lerConfig } from './config.js';
 import { criarToken, exigirSessao } from './auth.js';
+import { bancoDeQuemEntra } from './banco.js';
 
 
 /** Aceita bcrypt e os formatos legados que ainda aparecem em bases antigas */
@@ -56,7 +57,7 @@ export function createApp() {
   // =========================================================================
   // Autenticação: CNPJ do prestador + usuário + senha
   // =========================================================================
-  app.post('/api/login', async (req: Request, res: Response) => {
+  app.post('/api/login', bancoDeQuemEntra(pool), async (req: Request, res: Response) => {
     try {
       const { cnpj, usuario, senha } = req.body || {};
       const login = String(usuario || '').trim().toLowerCase();
