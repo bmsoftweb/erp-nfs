@@ -9,6 +9,7 @@ import { carregarCertificado } from './nfse/contexto.js';
 import { lerConfig } from './config.js';
 import { criarToken, exigirSessao } from './auth.js';
 import { bancoDeQuemEntra } from './banco.js';
+import { opcoesDoPerfil } from './perfilOpcoes.js';
 
 
 /** Aceita bcrypt e os formatos legados que ainda aparecem em bases antigas */
@@ -265,6 +266,8 @@ export function createApp() {
         erros,
         certificado,
         ambiente: config.webservice.ambiente,
+        // Opções do menu liberadas pelo perfil do operador (Master); null = todas
+        opcoes: await opcoesDoPerfil(req.usuario!.id),
       });
     } catch (err: any) {
       res.status(500).json({ error: err.message });

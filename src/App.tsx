@@ -153,15 +153,21 @@ export default function App() {
     );
   }
 
-  const item = MENU.find((m) => m.id === abaAtiva);
+  // Menu do perfil do operador (Master): opção não liberada some; aba não liberada cai na primeira liberada
+  const opcoes = painel?.opcoes ?? null;
+  const menuLiberado = opcoes ? MENU.filter((m) => opcoes.includes('/' + m.id)) : MENU;
+  const aba = menuLiberado.some((m) => m.id === abaAtiva) ? abaAtiva : (menuLiberado[0]?.id ?? '');
+
+  const item = MENU.find((m) => m.id === aba);
   const contagens: Record<string, number> = { notas: painel?.contagens?.notas ?? 0 };
 
   return (
     <div className="h-screen overflow-hidden bg-stone-100/70 dark:bg-stone-950 text-stone-900 dark:text-stone-100
       flex font-sans antialiased selection:bg-blue-600 selection:text-white">
       <Sidebar
-        abaAtiva={abaAtiva}
+        abaAtiva={aba}
         onTrocarAba={setAbaAtiva}
+        menu={menuLiberado}
         contagens={contagens}
         usuario={usuario}
         razaoSocial={prestador.nome_fantasia || prestador.razao_social}
@@ -173,7 +179,7 @@ export default function App() {
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         <Header
           titulo={item?.rotulo || 'BMNFs'}
-          subtitulo={SUBTITULOS[abaAtiva]}
+          subtitulo={SUBTITULOS[aba]}
           prestador={prestador}
           certificado={certificado}
           statusBanco={statusBanco}
@@ -184,7 +190,11 @@ export default function App() {
           onAbrirMenuMobile={() => setMenuMobile(true)}
         />
 
-        {abaAtiva === 'painel' ? (
+        {aba === '' ? (
+          <main className="flex-1 flex items-center justify-center text-sm text-stone-500 bg-white dark:bg-stone-900">
+            Nenhuma opção deste módulo liberada para o seu perfil.
+          </main>
+        ) : aba === 'painel' ? (
           // O painel é o único com margem e cartões
           <main className="flex-1 overflow-y-auto min-h-0">
             <div className="px-4 sm:px-6 py-5">
@@ -194,10 +204,10 @@ export default function App() {
         ) : (
           // As demais telas seguem o b2b admin: ocupam toda a área útil, chapadas, sem margem
           <main className="flex-1 flex flex-col overflow-y-auto min-h-0 bg-white dark:bg-stone-900">
-            {abaAtiva === 'notas' && <NotasView ambiente={ambiente} onMudou={recarregar} />}
-            {abaAtiva === 'configuracoes' && <ConfiguracoesView onSalvou={recarregar} />}
-            {abaAtiva === 'tabelas' && <TabelasView />}
-            {abaAtiva === 'log' && <LogView />}
+            {aba === 'notas' && <NotasView ambiente={ambiente} onMudou={recarregar} />}
+            {aba === 'configuracoes' && <ConfiguracoesView onSalvou={recarregar} />}
+            {aba === 'tabelas' && <TabelasView />}
+            {aba === 'log' && <LogView />}
           </main>
         )}
       </div>

@@ -154,5 +154,7 @@ export interface Painel {
   ultimas: NotaLista[];
   erros: { operacao: string; codigo_status: string; motivo: string; criado_em: string }[];
   certificado: { razaoSocial?: string; cnpj?: string; validoAte?: string; diasParaVencer?: number; erro?: string };
+  /** Opções do menu liberadas pelo perfil (chaves como '/painel'); null = todas */
+  opcoes?: string[] | null;
   ambiente: number;
 }

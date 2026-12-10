@@ -22,6 +22,8 @@ export const MENU: ItemMenu[] = [
 const ORDEM_GRUPOS = ['Início', 'Operação', 'Sistema'];
 
 interface SidebarProps {
+  /** Itens do menu que o perfil libera (padrão: todos) */
+  menu?: ItemMenu[];
   abaAtiva: string;
   onTrocarAba: (id: string) => void;
   contagens: Record<string, number>;
@@ -33,6 +35,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
+  menu = MENU,
   abaAtiva,
   onTrocarAba,
   contagens,
@@ -68,7 +71,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <nav className="flex-1 overflow-y-auto py-2">
         {ORDEM_GRUPOS.map((grupo) => {
-          const itens = MENU.filter((m) => m.grupo === grupo);
+          const itens = menu.filter((m) => m.grupo === grupo);
           if (!itens.length) return null;
 
           return (
