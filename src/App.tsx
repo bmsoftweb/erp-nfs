@@ -26,10 +26,16 @@ const SUBTITULOS: Record<string, string> = {
  * O token vira uma sessão normal, a tela abre em Notas e o hash sai da barra de endereço na hora.
  */
 function lerLink() {
-  const sso = new URLSearchParams(window.location.hash.slice(1)).get('sso');
+  const h = new URLSearchParams(window.location.hash.slice(1));
+  const sso = h.get('sso');
   if (sso) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  // Do BM-Master (/api/entrar): &tela=<aba do menu> (card de tela do organograma)
+  const tela = h.get('tela');
+  // Só grava quando veio (o React pode chamar duas vezes, e na segunda o hash já saiu da barra)
+  if (tela && tela in SUBTITULOS) telaPedida = tela;
   return sso;
 }
+let telaPedida: string | null = null;
 
 export default function App() {
   const [sso] = useState(lerLink);
@@ -59,7 +65,7 @@ export default function App() {
   // Estado geral
   // ---------------------------------------------------------------
   // Aberto pelo erp-vendas: começa direto em Notas
-  const [abaAtiva, setAbaAtiva] = useState(sso ? 'notas' : 'painel');
+  const [abaAtiva, setAbaAtiva] = useState(telaPedida ?? (sso ? 'notas' : 'painel'));
   const [menuMobile, setMenuMobile] = useState(false);
   const [painel, setPainel] = useState<Painel | null>(null);
   const [statusBanco, setStatusBanco] = useState<StatusBanco | null>(null);
