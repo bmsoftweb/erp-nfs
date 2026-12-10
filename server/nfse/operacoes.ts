@@ -159,25 +159,32 @@ export async function gravar(empresaId: number, dados: DadosNFSe, referencia?: s
 
 /**
  * Envia uma nota gravada. A DPS é remontada e assinada de novo com a hora do envio
- * (a do gravar pode ter ficado para trás) e com a configuração atual do prestador;
- * série, número e ambiente continuam os da nota.
+ * (a do gravar pode ter ficado para trás) e com a configuração atual do prestador,
+ * inclusive o ambiente (o da tarja do topo): se ele mudou desde o gravar, a nota passa
+ * para o ambiente configurado com um número de DPS novo dele. A série continua a da nota.
  */
 export async function transmitir(empresaId: number, notaId: number) {
   const nota = await buscarNota(empresaId, notaId);
   if (nota.situacao !== 'assinada') throw new Error('Só uma nota gravada e ainda não enviada pode ser transmitida.');
-  const ctx = await contextoDaNota(empresaId, nota);
+  const ctx = await montarContexto(empresaId);
   const dados: DadosNFSe = typeof nota.dados === 'string' ? JSON.parse(nota.dados) : nota.dados;
   const erro = conferirDados(dados);
   if (erro) throw new Error(erro);
 
-  const dps = montarDps(ctx, Number(nota.serie), Number(nota.numero_dps), dados);
+  const ambiente = ctx.config.webservice.ambiente;
+  const serie = Number(nota.serie);
+  const numero = Number(nota.ambiente) === ambiente ? Number(nota.numero_dps) : await reservarNumero(empresaId, serie, ambiente);
+
+  const dps = montarDps(ctx, serie, numero, dados);
   const xmlDps = assinar(dps.xml, 'infDPS', dps.id, ctx.certificado);
-  exigirValido(await validarDps(xmlDps, ctx.config.webservice.ambiente), 'Falha na validação da DPS.');
+  exigirValido(await validarDps(xmlDps, ambiente), 'Falha na validação da DPS.');
 
   // Pendente antes de enviar: se a resposta não chegar, o Consultar pela DPS resolve
-  await pool.query(`UPDATE nfs_notas SET situacao = 'pendente', data_emissao = ?, xml_dps = ?, atualizado_em = ? WHERE id = ?`, [
-    dataHoraMysql(dps.dataEmissao), xmlDps, dataHoraMysql(), notaId,
-  ]);
+  await pool.query(
+    `UPDATE nfs_notas SET situacao = 'pendente', ambiente = ?, numero_dps = ?, id_dps = ?, data_emissao = ?, xml_dps = ?, atualizado_em = ?
+      WHERE id = ?`,
+    [ambiente, numero, dps.id, dataHoraMysql(dps.dataEmissao), xmlDps, dataHoraMysql(), notaId],
+  );
 
   let chamada: sefin.Chamada;
   try {

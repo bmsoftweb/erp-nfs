@@ -188,7 +188,7 @@ export default function App() {
         ) : (
           // As demais telas seguem o b2b admin: ocupam toda a área útil, chapadas, sem margem
           <main className="flex-1 flex flex-col overflow-y-auto min-h-0 bg-white dark:bg-stone-900">
-            {abaAtiva === 'notas' && <NotasView onMudou={recarregar} />}
+            {abaAtiva === 'notas' && <NotasView ambiente={ambiente} onMudou={recarregar} />}
             {abaAtiva === 'configuracoes' && <ConfiguracoesView onSalvou={recarregar} />}
             {abaAtiva === 'tabelas' && <TabelasView />}
             {abaAtiva === 'log' && <LogView />}

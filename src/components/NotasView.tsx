@@ -26,7 +26,8 @@ const consultavel = (s: string) => s === 'pendente' || s === 'autorizada';
  * Notas de serviço: a grade, e em abas filhas a Nova NFS-e e cada nota aberta.
  * A faixa de abas só aparece com alguma filha aberta; o X fecha e volta à grade.
  */
-export const NotasView: React.FC<{ onMudou: () => void }> = ({ onMudou }) => {
+/** `ambiente` é o da configuração (a tarja do topo): é para ele que a transmissão vai */
+export const NotasView: React.FC<{ ambiente: number; onMudou: () => void }> = ({ ambiente, onMudou }) => {
   const [abas, setAbas] = useState<Aba[]>([]);
   const [ativa, setAtiva] = useState('grade');
   const [recarregar, setRecarregar] = useState(0);
@@ -271,9 +272,12 @@ export const NotasView: React.FC<{ onMudou: () => void }> = ({ onMudou }) => {
         titulo={`Transmitir a DPS ${transmitindo?.serie}/${transmitindo?.numero_dps}?`}
         mensagem={
           `${transmitindo?.tomador_nome || 'Sem tomador'} • ${formatarMoeda(transmitindo?.valor_servico)}. ` +
-          (Number(transmitindo?.ambiente) === 1
+          (ambiente === 1
             ? 'Ambiente de Produção: a NFS-e sai com valor fiscal.'
-            : 'Ambiente de Produção restrita: a nota não tem valor fiscal.')
+            : 'Ambiente de Produção restrita: a nota não tem valor fiscal.') +
+          (transmitindo && Number(transmitindo.ambiente) !== ambiente
+            ? ` Ela foi gravada em ${AMBIENTES[transmitindo.ambiente]} e vai com um número de DPS novo deste ambiente.`
+            : '')
         }
         rotuloConfirmar="Transmitir"
         perigo={false}
