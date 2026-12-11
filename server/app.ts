@@ -7,7 +7,7 @@ import { criarRotasNFSe } from './rotas/nfse.js';
 import { criarRotasEmitir } from './rotas/emitir.js';
 import { carregarCertificado } from './nfse/contexto.js';
 import { lerConfig } from './config.js';
-import { criarToken, exigirSessao } from './auth.js';
+import { abrirLembrete, cifrarLembrete, criarToken, exigirSessao } from './auth.js';
 import { bancoDeQuemEntra } from './banco.js';
 import { opcoesDoPerfil } from './perfilOpcoes.js';
 
@@ -116,7 +116,7 @@ export function createApp() {
   // =========================================================================
   app.post('/api/login', bancoDeQuemEntra(pool), async (req: Request, res: Response) => {
     try {
-      const { cnpj, usuario, senha } = req.body || {};
+      const { cnpj, usuario, senha, lembrete, manter } = req.body || {};
       const login = String(usuario || '').trim().toLowerCase();
       const cnpjLimpo = String(cnpj || '').replace(/\D/g, '');
 
@@ -151,7 +151,12 @@ export function createApp() {
       }
 
       const encontrado = usuarios[0];
-      const informada = String(senha || '');
+      // lembrete: a senha lembrada no navegador (cifrada por aqui), no lugar da digitada
+      const aberta = lembrete ? abrirLembrete(`${cnpjLimpo}:${login}`, String(lembrete)) : null;
+      if (lembrete && aberta === null) {
+        return res.status(401).json({ success: false, error: 'A senha lembrada não vale mais: digite a senha.' });
+      }
+      const informada = lembrete ? String(aberta) : String(senha || '');
       const semSenhaCadastrada = !String(encontrado.senha_hash || '').trim();
 
       if (semSenhaCadastrada) {
@@ -178,8 +183,8 @@ export function createApp() {
       delete encontrado.senha_hash;
       encontrado.empresa_id = empresa.id;
       // O token é a credencial das próximas chamadas: é dele que sai a empresa
-      const token = criarToken(Number(encontrado.id), Number(empresa.id));
-      res.json({ success: true, token, usuario: encontrado, empresa });
+      const token = criarToken(Number(encontrado.id), Number(empresa.id), Date.now(), manter === true);
+      res.json({ success: true, token, lembrete: cifrarLembrete(`${cnpjLimpo}:${login}`, informada), usuario: encontrado, empresa });
     } catch (err: any) {
       const semTabela = err?.code === 'ER_NO_SUCH_TABLE';
       res.status(semTabela ? 503 : 500).json({

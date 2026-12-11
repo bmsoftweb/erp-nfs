@@ -97,8 +97,8 @@ async function enviarComProgresso<T>(rota: string, aoAvancar: (a: Andamento) => 
 // Sessão e painel
 // ---------------------------------------------------------------------------
 
-export const entrar = (cnpj: string, usuario: string, senha: string) =>
-  post<{ success: boolean; token: string; usuario: Usuario; empresa: Prestador }>('/login', { cnpj, usuario, senha });
+export const entrar = (cnpj: string, usuario: string, senha: string, manter: boolean, lembrete?: string) =>
+  post<{ success: boolean; token: string; lembrete: string; usuario: Usuario; empresa: Prestador }>('/login', { cnpj, usuario, senha, manter, lembrete });
 
 export const buscarPainel = () => pedir<Painel>('/painel');
 export const buscarStatusBanco = () => pedir<StatusBanco>('/db/status');
