@@ -90,8 +90,9 @@ export function createApp() {
         throw new ErroEntrada('Usuário ou senha inválidos.');
       }
       // O prestador é a nfs_empresas com o CNPJ da empresa principal do usuário, como no login
+      // (as duas colunas têm collations diferentes no banco: sem o COLLATE o MySQL recusa a comparação)
       const [[emp]] = await pool.query<any[]>(
-        'SELECT n.id FROM sys_empresas se JOIN nfs_empresas n ON n.cnpj = se.cnpj WHERE se.id = ? AND se.ativo = 1 AND n.ativo = 1 LIMIT 1',
+        'SELECT n.id FROM sys_empresas se JOIN nfs_empresas n ON n.cnpj = se.cnpj COLLATE utf8mb4_unicode_ci WHERE se.id = ? AND se.ativo = 1 AND n.ativo = 1 LIMIT 1',
         [u.empresa_id],
       );
       if (!emp) throw new ErroEntrada('A empresa principal do usuário não está cadastrada (ou está inativa) como prestador.');
