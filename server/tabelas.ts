@@ -84,17 +84,23 @@ async function baixar(url: string) {
   return r;
 }
 
-/** A planilha mais nova cujo link casa com o padrão (a versão vem no nome: v1-01, v01-02-00...) */
+/**
+ * A planilha mais nova cujo nome casa com o padrão. O gov.br escreve o link com ou sem "/@@download/file"
+ * no fim, e a versão no nome de vários jeitos (v1-01, v01-02-00, v1.01-20260122).
+ */
 async function planilhaDaPagina(pagina: string, padrao: RegExp, nome: string) {
   const html = await (await baixar(pagina)).text();
-  const versao = (link: string) => (link.match(/v0?(\d+)-(\d+)(?:-(\d+))?/) ?? []).slice(1).map((n) => Number(n) || 0);
-  const links = [...new Set([...html.matchAll(/href="([^"]+\.xlsx)"/gi)].map((m) => m[1]).filter((l) => padrao.test(l)))].sort((a, b) => {
-    const [va, vb] = [versao(a), versao(b)];
-    return vb[0] - va[0] || vb[1] - va[1] || vb[2] - va[2];
-  });
+  const semDownload = (link: string) => link.replace(/\/@@download\/file$/, '');
+  const versao = (link: string) => (link.match(/v0?(\d+)[-.](\d+)(?:[-.](\d{1,2})(?!\d))?/) ?? []).slice(1).map((n) => Number(n) || 0);
+  const links = [...new Set([...html.matchAll(/href="([^"]+\.xlsx(?:\/@@download\/file)?)"/gi)].map((m) => m[1]))]
+    .filter((l) => padrao.test(semDownload(l)))
+    .sort((a, b) => {
+      const [va, vb] = [versao(a), versao(b)];
+      return vb[0] - va[0] || vb[1] - va[1] || vb[2] - va[2];
+    });
   if (!links.length) throw new Error(`O ${nome} não foi encontrado em ${new URL(pagina).host}.`);
   const url = new URL(links[0], pagina).href;
-  return { xlsx: Buffer.from(await (await baixar(url)).arrayBuffer()), arquivo: decodeURIComponent(url.split('/').pop()!) };
+  return { xlsx: Buffer.from(await (await baixar(url)).arrayBuffer()), arquivo: decodeURIComponent(semDownload(url).split('/').pop()!) };
 }
 
 // ---------------------------------------------------------------------------
@@ -165,7 +171,7 @@ const nbsDigitos = (v?: string) => (/^\d\.\d{4}\.\d{2}\.\d{2}$/.test(v ?? '') ? 
 // ---------------------------------------------------------------------------
 
 async function anexoB() {
-  return planilhaDaPagina(PAGINA_DOCUMENTACAO, /anexo_?b[^/]*\.xlsx$/i, 'Anexo B (Lista de Serviços Nacional e NBS)');
+  return planilhaDaPagina(PAGINA_DOCUMENTACAO, /anexo[-_]?b[-_][^/]*\.xlsx$/i, 'Anexo B (Lista de Serviços Nacional e NBS)');
 }
 
 async function atualizarNacionais(progresso: Progresso) {
@@ -189,7 +195,7 @@ async function atualizarNbs(progresso: Progresso) {
   progresso('Baixando os Anexos B e VIII do gov.br…');
   const [b, viii] = await Promise.all([
     anexoB(),
-    planilhaDaPagina(PAGINA_RTC, /anexo_?viii[^/]*\.xlsx$/i, 'Anexo VIII (correlação item da LC 116 x NBS)'),
+    planilhaDaPagina(PAGINA_RTC, /anexo[-_]?viii[^/]*\.xlsx$/i, 'Anexo VIII (correlação item da LC 116 x NBS)'),
   ]);
 
   const [cab, ...corpo] = lerAba(b.xlsx, 'LISTA.NBS_v2.0');
